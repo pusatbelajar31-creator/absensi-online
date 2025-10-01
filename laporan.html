@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Absensi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3>Laporan Kehadiran Siswa</h3>
+            <div>
+                 <button id="printPdfBtn" class="btn btn-danger">Cetak PDF</button>
+                 <a href="index.html" class="btn btn-secondary">Kembali ke Absen</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered" id="laporanTabel">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Waktu</th>
+                        <th>Nama</th>
+                        <th>NIS</th>
+                        <th>Status</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody id="laporanBody">
+                    <tr>
+                        <td colspan="5" class="text-center">Memuat data...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf-autotable.min.js"></script>
+
+    <script>
+        // Ganti dengan URL Web App dari Google Apps Script
+        const WEB_APP_URL_LAPORAN = "https://script.google.com/macros/s/AKfycbwwRFDMsRrWtG6VqdTKv_pa2WGYQu8vvIAHbtZY9qne9HfTJmgjKEUwa7FubHCJU-Q4/exec"; 
+
+        const laporanBody = document.getElementById('laporanBody');
+        const printPdfBtn = document.getElementById('printPdfBtn');
+
+        // Fetch data saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            fetch(WEB_APP_URL_LAPORAN)
+                .then(res => res.json())
+                .then(data => {
+                    laporanBody.innerHTML = ""; // Kosongkan isi tabel
+                    data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        // Format tanggal agar lebih mudah dibaca
+                        const formattedDate = new Date(row[0]).toLocaleString('id-ID');
+                        
+                        tr.innerHTML = `
+                            <td>${formattedDate}</td>
+                            <td>${row[1]}</td>
+                            <td>${row[2]}</td>
+                            <td><span class="badge ${row[5] === 'Hadir' ? 'bg-success' : 'bg-warning'}">${row[5]}</span></td>
+                            <td>${row[6]}</td>
+                        `;
+                        laporanBody.appendChild(tr);
+                    });
+                })
+                .catch(error => {
+                    laporanBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Gagal memuat data: ${error}</td></tr>`;
+                });
+        });
+        
+        // Fungsi untuk cetak PDF
+        printPdfBtn.addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.text("Laporan Absensi Kehadiran Siswa", 14, 15);
+            
+            // Menggunakan autoTable untuk membuat tabel dari HTML
+            doc.autoTable({
+                html: '#laporanTabel',
+                startY: 20,
+                theme: 'grid',
+                headStyles: { fillColor: [41, 128, 185] }
+            });
+
+            doc.save(`laporan-absensi-${new Date().toISOString().slice(0,10)}.pdf`);
+        });
+
+    </script>
+</body>
+</html>
